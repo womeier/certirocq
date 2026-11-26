@@ -173,13 +173,12 @@ Inductive repr_asgn_constr_Wasm {lenv} : localidx -> ctor_tag -> list var -> lis
        ; BI_const_num (nat_to_value (N.to_nat ord))
        ; BI_store T_i32 None {| memarg_offset:=0%N; memarg_align:=2%N |}
        ] ++ sargs
-         ++ [ BI_global_get glob_mem_ptr ]
+         ++ [ BI_global_get glob_mem_ptr; BI_local_set x' ]
          ++ [ BI_global_get glob_mem_ptr
             ; BI_const_num (N_to_value (N.of_nat (4 * (1 + length vs))))
             ; BI_binop T_i32 (Binop_i BOI_add)
             ; BI_global_set glob_mem_ptr
             ]
-         ++ [ BI_local_set x' ]
          ++ scont)
 
 | Rconstr_asgn_unboxed :
@@ -2476,6 +2475,7 @@ Lemma store_constr_reduce {lenv} : forall state s f rho fds ys (vs : list term.v
          repr_funvar y y' ->
          repr_val_LambdaANF_Wasm v s (f_inst f) (Val_funidx y')) ->
 
+  forall x', N.to_nat x' < length (f_locs f) ->
   exists s', reduce_trans
     (state, s, f,
       [seq AI_basic i | i <- [:: BI_global_get glob_mem_ptr;
@@ -2483,13 +2483,15 @@ Lemma store_constr_reduce {lenv} : forall state s f rho fds ys (vs : list term.v
                                  BI_store T_i32 None
                                    {| memarg_offset:=0%N; memarg_align:=2%N |}]] ++
       [seq AI_basic i | i <- sargs] ++
-      [seq AI_basic i | i <- [:: BI_global_get glob_mem_ptr]] ++
+      [seq AI_basic i | i <- [:: BI_global_get glob_mem_ptr; BI_local_set x']] ++
       [seq AI_basic i | i <- [:: BI_global_get glob_mem_ptr;
                                  BI_const_num (N_to_value (N.of_nat (4 * (1 + length ys))));
                                  BI_binop T_i32 (Binop_i BOI_add);
                                  BI_global_set glob_mem_ptr]])
-    (* the base address of the block, i.e. the constructor's value, is left on the stack *)
-    (state, s', f, [:: AI_basic (BI_const_num (VAL_int32 (N_to_i32 gmp_v)))]) /\
+    (* the constructor's base address is bound before advancing the pointer *)
+    (state, s', {| f_locs := set_nth (VAL_num (VAL_int32 (N_to_i32 gmp_v)))
+                                (f_locs f) (N.to_nat x') (VAL_num (VAL_int32 (N_to_i32 gmp_v)));
+                  f_inst := f_inst f |}, []) /\
     INV s' f /\
     s_funcs s = s_funcs s' /\
     (forall m', smem s' (f_inst f) = Some m' -> mem_length m = mem_length m') /\
@@ -2503,7 +2505,7 @@ Lemma store_constr_reduce {lenv} : forall state s f rho fds ys (vs : list term.v
                     (N_to_i32 (4 + gmp_v + 4 * N.of_nat (length ys))))).
 Proof.
   intros ??????????????? Hsize Hord Harr HarrGt0 -> HenvsDisjoint HfenvWf Hinv HenoughM1 HenoughM2
-                      HenoughM3 HmemR Hmaxargs Hsetargs Hrho HfVal.
+                      HenoughM3 HmemR Hmaxargs Hsetargs Hrho HfVal x' HxBound.
 
   have Hlenvs := get_list_length_eq _ _ _ Hrho.
   have Hge32 := constr_size_ge_32 _ _ _ Hsize Harr HarrGt0.
@@ -2677,12 +2679,17 @@ Proof.
     apply Hred_args. cbn.
     (* the base address of the block *)
     dostep_nary 0. apply r_global_get. eassumption.
+    dostep_nary 1. eapply r_local_set' with
+      (f' := {| f_locs := set_nth (VAL_num (VAL_int32 (N_to_i32 gmp_v)))
+                           (f_locs f) (N.to_nat x') (VAL_num (VAL_int32 (N_to_i32 gmp_v)));
+                f_inst := f_inst f |}). reflexivity.
+    apply /ssrnat.leP. assumption. reflexivity.
     (* advance glob_mem_ptr past the block *)
-    dostep_nary_eliml 0 1. apply r_global_get. eassumption.
-    dostep_nary_eliml 2 1. constructor.
+    dostep_nary 0. apply r_global_get. eassumption.
+    dostep_nary 2. constructor.
     apply rs_binop_success with (v := VAL_int32 (N_to_i32 gmp_new)); first done.
     apply HaddEq.
-    dostep_nary_eliml 1 1. apply r_global_set'. eassumption.
+    dostep_nary 1. apply r_global_set'. eassumption.
     apply rt_refl. }
 
   split. assumption.
@@ -3616,10 +3623,10 @@ Proof with eauto.
         }
 
         have Hconstr := store_constr_reduce state _ _ _ _ _ _ t _ _ _ _ _ _ _ H6 H14 H5 H16 Logic.eq_refl HenvsDisjoint HfenvWf Hinv'
-        Hmem2 Hgmp' HenoughM HrelE' Hmaxargs H17 H HfVal'.
+        Hmem2 Hgmp' HenoughM HrelE' Hmaxargs H17 H HfVal' x' (HlocInBound _ _ Hx').
         destruct Hconstr as [s_v [Hred_v [Hinv_v [Hfuncs' [HmemLen [HvalPreserved'
                             [[wal [Hwal Hvalue]] Hgmp_v]]]]]]].
-        (* the base address left on the stack is the constructor's value *)
+        (* the base address bound in the local is the constructor's value *)
         rewrite -Hwal in Hred_v.
         have I := Hinv'. destruct I as [_ [_ [HoutM0 _]]].
 
@@ -3770,17 +3777,12 @@ Proof with eauto.
 
       eapply rt_trans. eapply reduce_trans_frame. apply reduce_trans_label.
       (* the instructions of the continuation are left untouched *)
-      eapply app_trans with (les := [seq AI_basic i | i <- [:: BI_local_set x']] ++
-                                    [seq AI_basic i | i <- e']) in Hred_v.
+      eapply app_trans with (les := [seq AI_basic i | i <- e']) in Hred_v.
       (* bring both sides to the same associativity *)
       rewrite !catA in Hred_v. rewrite !catA.
+      rewrite cat0s in Hred_v.
+      rewrite Heqf_before_IH in Hred_IH.
       apply Hred_v. clear Hred_v.
-
-      eapply rt_trans. apply reduce_trans_frame. apply reduce_trans_label.
-
-      assert (f_inst f_before_IH = f_inst fr) as Hfinst'. { subst. reflexivity. }
-      dostep_nary 1. eapply r_local_set'. eassumption.
-      apply /ssrnat.leP. apply nth_error_Some. congruence. subst. reflexivity. apply rt_refl.
       apply Hred_IH.
 
       subst f_before_IH.

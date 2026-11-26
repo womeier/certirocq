@@ -312,14 +312,15 @@ Fixpoint translate_body (nenv : name_env) (cenv : ctor_env) (lenv: localvar_env)
           Ret (grow_mem_instr ++
                store_constr ++
                  (* the constructor's value: the base address of the block *)
-               [ BI_global_get glob_mem_ptr ] ++
+               [ BI_global_get glob_mem_ptr
+               ; BI_local_set x_var
+               ] ++
                  (* advance glob_mem_ptr past the whole block *)
                [ BI_global_get glob_mem_ptr
                ; BI_const_num (N_to_value (N.of_nat (4 * (1 + length ys))))
                ; BI_binop T_i32 (Binop_i BOI_add)
                ; BI_global_set glob_mem_ptr
                ] ++
-               [ BI_local_set x_var ] ++
                following_instr)
       end
    | Ecase x arms =>
