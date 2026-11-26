@@ -225,7 +225,7 @@ Lemma store_preserves_INV (sr : store_record) : forall fr m addr off v,
 Proof.
   intros fr m addr off v HINV Hm Hoff Haddr.
   unfold page_size in *. simpl_modulus_in Haddr.
-  destruct (@inv_linear_memory fenv _ _ HINV) as [Hmeminst [m0 [Hmem0 [size Hm0size]]]].
+  destruct (@inv_mem fenv _ _ HINV) as [Hmeminst [m0 [Hmem0 [size Hm0size]]]].
   replace m0 with m in * by congruence. clear Hmem0.
   destruct Hm0size as [Hmemsize [Hmemmaxsize Hsizebound]].
   assert (Hsrmem: lookup_N (s_mems sr) 0 = Some m)
@@ -338,8 +338,8 @@ Proof with eassumption.
   destruct (store_preserves_INV sr2 fr m2 gmp 12%N res_addr HINV2 Hmem2 Hoff2 HenoughMem2)
   as [sr3 [m3 [Hmem3 [Hmemlength3 [Hstore3 [Hsmem_store3 [HINV3 [Hpres32_3 [Hpres64_3 [Hsfs_3 [HglobPres3 _]]]]]]]]]]].
 
-  have HgmpWritable := @inv_glob_mem_ptr_writable fenv _ _ HINV3.
-  have Hmult2 := @inv_glob_mem_ptr_multiple_of_two fenv _ _ HINV.
+  have HgmpWritable := @inv_gmp_w fenv _ _ HINV3.
+  have Hmult2 := @inv_gmp_even fenv _ _ HINV.
 
   (* Increment gmp by 16 to point to next free address *)
   destruct (HgmpWritable (VAL_int32 (N_to_i32 (gmp + 16)))) as [sr'  Hupdgmp].
@@ -444,9 +444,9 @@ Lemma addc_reduce (x y : localidx) :
              repr_val_LambdaANF_Wasm cenv fenv penv val sr' (f_inst fr) wal).
 Proof with eassumption.
   intros ??????????????? HINV Hc0 Hc1 Hv Hmem [Hxinframe  [Hloadx Hdesx]] [Hyinframe [Hloady Hdesy]] HgmpBounds Hgmp.
-  have HnoGlobDups := @inv_inst_globals_nodup fenv _ _ HINV.
-  have Hmult2 := @inv_glob_mem_ptr_multiple_of_two fenv _ _ HINV.
-  have Hi64tempsW := @inv_i64_glob_tmps_writable fenv _ _ HINV.
+  have HnoGlobDups := @inv_globals_nodup fenv _ _ HINV.
+  have Hmult2 := @inv_gmp_even fenv _ _ HINV.
+  have Hi64tempsW := @inv_i64_w fenv _ _ HINV.
   assert (Hglob_tmp1: i64_glob glob_tmp1) by now constructor.
   destruct (Hi64tempsW _ Hglob_tmp1 (VAL_int64 (Int64.repr (to_Z (n1 + n2)%uint63))))
         as [sr1 Hsr1].
@@ -611,9 +611,9 @@ Lemma addcarryc_reduce (x y : localidx) :
              repr_val_LambdaANF_Wasm cenv fenv penv val sr' (f_inst fr) wal).
 Proof with eassumption.
   intros ??????????????? HINV Hc0 Hc1 Hv Hmem [Hxinframe  [Hloadx Hdesx]] [Hyinframe [Hloady Hdesy]] HgmpBounds Hgmp.
-  have HnoGlobDups := @inv_inst_globals_nodup fenv _ _ HINV.
-  have Hmult2 := @inv_glob_mem_ptr_multiple_of_two fenv _ _ HINV.
-  have Hi64tempsW := @inv_i64_glob_tmps_writable fenv _ _ HINV.
+  have HnoGlobDups := @inv_globals_nodup fenv _ _ HINV.
+  have Hmult2 := @inv_gmp_even fenv _ _ HINV.
+  have Hi64tempsW := @inv_i64_w fenv _ _ HINV.
   assert (Hglob_tmp1: i64_glob glob_tmp1) by now constructor.
   destruct (Hi64tempsW _ Hglob_tmp1 (VAL_int64 (Int64.repr (to_Z (n1 + n2 + 1)%uint63)))) as [sr1 Hsr1].
   assert (HINV1 : INV fenv sr1 fr). {
@@ -772,9 +772,9 @@ Lemma subc_reduce (x y : localidx) :
              repr_val_LambdaANF_Wasm cenv fenv penv val sr' (f_inst fr) wal).
 Proof with eassumption.
   intros ??????????????? HINV Hc0 Hc1 Hv Hmem [Hxinframe [Hloadx Hdesx]] [Hyinframe [Hloady Hdesy]] HgmpBounds Hgmp.
-  have HnoGlobDups := @inv_inst_globals_nodup fenv _ _ HINV.
-  have Hmult2 := @inv_glob_mem_ptr_multiple_of_two fenv _ _ HINV.
-  have Hi64tempsW := @inv_i64_glob_tmps_writable fenv _ _ HINV.
+  have HnoGlobDups := @inv_globals_nodup fenv _ _ HINV.
+  have Hmult2 := @inv_gmp_even fenv _ _ HINV.
+  have Hi64tempsW := @inv_i64_w fenv _ _ HINV.
   assert (Hglob_tmp1: i64_glob glob_tmp1) by now constructor.
   destruct (Hi64tempsW _ Hglob_tmp1 (VAL_int64 (Int64.repr (to_Z (n1 - n2)%uint63)))) as [sr1 Hsr1].
   assert (HINV1 : INV fenv sr1 fr). {
@@ -926,9 +926,9 @@ Lemma subcarryc_reduce (x y : localidx) :
              repr_val_LambdaANF_Wasm cenv fenv penv val sr' (f_inst fr) wal).
 Proof with eassumption.
   intros ??????????????? HINV Hc0 Hc1 Hv Hmem [Hxinframe  [Hloadx Hdesx]] [Hyinframe [Hloady Hdesy]] HgmpBounds Hgmp.
-  have HnoGlobDups := @inv_inst_globals_nodup fenv _ _ HINV.
-  have Hmult2 := @inv_glob_mem_ptr_multiple_of_two fenv _ _ HINV.
-  have Hi64tempsW := @inv_i64_glob_tmps_writable fenv _ _ HINV.
+  have HnoGlobDups := @inv_globals_nodup fenv _ _ HINV.
+  have Hmult2 := @inv_gmp_even fenv _ _ HINV.
+  have Hi64tempsW := @inv_i64_w fenv _ _ HINV.
   assert (Hglob_tmp1: i64_glob glob_tmp1) by now constructor.
   destruct (Hi64tempsW _ Hglob_tmp1 (VAL_int64 (Int64.repr (to_Z (n1 - n2 - 1)%uint63)))) as [sr1 Hsr1].
   assert (HINV1 : INV fenv sr1 fr). {
@@ -1116,8 +1116,8 @@ Proof with eassumption.
   destruct (store_preserves_INV sr4 fr m4 gmp 24%N (VAL_int32 (N_to_i32 (gmp+8))) HINV4 Hmem4 Hoff5 HenoughMem4)
         as [sr5 [m5 [Hmem5 [Hmemlength5 [Hstore5 [Hsmem_store5 [HINV5 [Hpres32_5 [Hpres64_5 [Hsfs_5 [HglobPres5 _]]]]]]]]]]].
 
-  have HgmpWritable := @inv_glob_mem_ptr_writable fenv _ _ HINV5.
-  have Hmult2 := @inv_glob_mem_ptr_multiple_of_two fenv _ _ HINV.
+  have HgmpWritable := @inv_gmp_w fenv _ _ HINV5.
+  have Hmult2 := @inv_gmp_even fenv _ _ HINV.
 
   (* Increment gmp by 16 to point to next free address *)
   destruct (HgmpWritable (VAL_int32 (N_to_i32 (gmp + 28)))) as [sr'  Hupdgmp].
@@ -1407,9 +1407,9 @@ Proof.
   assert (Hlfill : lfill lh (to_e_list loop) =
                      [:: AI_label 0 [:: AI_basic (BI_loop (BT_valtype None) loop)] (to_e_list loop)]). {
     subst lh. cbn. rewrite cats0. reflexivity. }
-  have Hcap := @inv_glob_tmp_i32_writable fenv _ _ HINV.
-  destruct (@inv_linear_memory fenv _ _ HINV) as [Hmem1 [m' [Hmem2 [size [Hmem3 Hmem5]]]]].
-  have HnoDups := @inv_inst_globals_nodup fenv _ _ HINV.
+  have Hcap := @inv_tmp_w fenv _ _ HINV.
+  destruct (@inv_mem fenv _ _ HINV) as [Hmem1 [m' [Hmem2 [size [Hmem3 Hmem5]]]]].
+  have HnoDups := @inv_globals_nodup fenv _ _ HINV.
   destruct (Hcap (VAL_int32 (Int32.repr (i + 1)))) as [sr'' Hupd].
   assert (Hival'' : sglob_val sr'' (f_inst fr) glob_tmp_i32 = Some (VAL_num (VAL_int32 (Int32.repr (i + 1))))).
   by now eapply update_global_get_same; eauto.
@@ -1572,8 +1572,8 @@ Proof with eassumption.
   intros state sr fr m gmp i xh xl xh0' xl0' q0 y.
   intros HINV Hmem Hgmp Hival Hi HLoopINV.
   destruct HLoopINV as [Hxh0' [Hxl0' [Hy [Hq0 [Hli1 [Hli2 [Hli3 [Hli4 Hli5]]]]]]]].
-  have HnoDups := @inv_inst_globals_nodup fenv _ _ HINV.
-  have Hw := @inv_i64_glob_tmps_writable fenv _ _ HINV.
+  have HnoDups := @inv_globals_nodup fenv _ _ HINV.
+  have Hw := @inv_i64_w fenv _ _ HINV.
   assert (Hglob_tmp1: i64_glob glob_tmp1) by now cbn; tauto.
   assert (Hglob_tmp2: i64_glob glob_tmp2) by now cbn; tauto.
   assert (Hglob_tmp3: i64_glob glob_tmp3) by now cbn; tauto.
@@ -1590,7 +1590,7 @@ Proof with eassumption.
   clear Hw.
 
   set (xh1' := (xh0' * 2 + (xl1' mod 2^64 / (2^63)))%Z).
-  have Hw := @inv_i64_glob_tmps_writable fenv _ _ HINV0.
+  have Hw := @inv_i64_w fenv _ _ HINV0.
   destruct (Hw glob_tmp1 Hglob_tmp1 (VAL_int64 (Int64.repr xh1'))) as [s1 Hupd1].
   assert (Hg2v : sglob_val s1 (f_inst fr) glob_tmp1 = Some (VAL_num (VAL_int64 (Int64.repr xh1'))))
       by now eapply update_global_get_same; eauto.
@@ -1600,7 +1600,7 @@ Proof with eassumption.
   clear Hw.
 
   set (q1 := (q0 * 2)%Z).
-  have Hw := @inv_i64_glob_tmps_writable fenv _ _ HINV1.
+  have Hw := @inv_i64_w fenv _ _ HINV1.
   destruct (Hw glob_tmp4 Hglob_tmp4 (VAL_int64 (Int64.repr q1))) as [s2 Hupd2].
   assert (Hg3v : sglob_val s2 (f_inst fr) glob_tmp4 = Some (VAL_num (VAL_int64 (Int64.repr q1))))
       by now eapply update_global_get_same; eauto.
@@ -1730,7 +1730,7 @@ Proof with eassumption.
     eapply update_global_get_other with (sr:=sr) (j:=glob_tmp2); eauto. discriminate. }
   { (* xh1' >= y *)
     set (q2 := (q1 + 1)%Z).
-    have Hw := @inv_i64_glob_tmps_writable fenv _ _ HINV2.
+    have Hw := @inv_i64_w fenv _ _ HINV2.
     destruct (Hw glob_tmp4 Hglob_tmp4 (VAL_int64 (Int64.repr q2))) as [s3 Hupd3].
     assert (Hg4v : sglob_val s3 (f_inst fr) glob_tmp4 = Some (VAL_num (VAL_int64 (Int64.repr q2)))).
     by eapply update_global_get_same; eauto.
@@ -1741,7 +1741,7 @@ Proof with eassumption.
     clear Hw.
 
     set (xh2' := (xh1' - y)%Z).
-    have Hw := @inv_i64_glob_tmps_writable fenv _ _ HINV3.
+    have Hw := @inv_i64_w fenv _ _ HINV3.
     destruct (Hw glob_tmp1 Hglob_tmp1 (VAL_int64 (Int64.repr xh2'))) as [s4 Hupd4].
     assert (Hg5v : sglob_val s4 (f_inst fr) glob_tmp1 = Some (VAL_num (VAL_int64 (Int64.repr xh2')))).
     by eapply update_global_get_same; eauto.
@@ -1933,9 +1933,9 @@ Proof.
   intros ????????????????????? Hf' Hpenv Hop HlenvInjective Hdisjoint HfenvWf
     HlocsInBounds Hrepr_x HrelE HprimRepr Hinv HenoughM Hys_vs HprimResSome.
 
-  have Hgmp_w := @inv_glob_mem_ptr_writable fenv _ _ Hinv.
-  have Hmut := @inv_globals_all_mut fenv _ _ Hinv.
-  have Hlinmem := @inv_linear_memory fenv _ _ Hinv.
+  have Hgmp_w := @inv_gmp_w fenv _ _ Hinv.
+  have Hmut := @inv_mut fenv _ _ Hinv.
+  have Hlinmem := @inv_mem fenv _ _ Hinv.
   destruct Hlinmem as [Hmem1 [m [Hmem2 [size [<- [Hmem4 Hmem5]]]]]].
   destruct (i32_glob_implies_i32_val _ _ _ (gmp_i32_glob cenv fenv penv) Hgmp_w Hmut)
         as [g' Hgmp].
@@ -2059,8 +2059,11 @@ Proof.
           apply store_lim_max in Hm'. congruence. }
         eapply update_mem_preserves_INV; auto. apply Hinv. eassumption. erewrite <- H. lia.
         congruence. exists (mem_size m); split; auto. unfold mem_size. congruence. }
-      have I := Hinv'.
-      destruct I as [_ _ _ Hgmp_w' _ Hglob_mut Hlinmem' Hgmp' _ _ _ _ _ Hgmp_mult_two _ _].
+      have Hgmp_w' := @inv_gmp_w fenv _ _ Hinv'.
+      have Hglob_mut := @inv_mut fenv _ _ Hinv'.
+      have Hlinmem' := @inv_mem fenv _ _ Hinv'.
+      have Hgmp' := @inv_gmp_bound fenv _ _ Hinv'.
+      have Hgmp_mult_two := @inv_gmp_even fenv _ _ Hinv'.
       destruct Hlinmem' as [Hmem1' [m'' [Hmem2' [size' [Hmem3' [Hmem4' Hmem5']]]]]].
       destruct (Hgmp_w' (VAL_int32 (Wasm_int.Int32.iadd (N_to_i32 gmp_v) (nat_to_i32 8)))) as [s_final Hupd_glob].
       assert (smem s' (f_inst f) = Some m'). {
@@ -2082,7 +2085,7 @@ Proof.
       }
       assert (Hsglobval_s':sglob_val s' (f_inst f) glob_mem_ptr = Some (VAL_num (VAL_int32 (N_to_i32 gmp_v)))) by
         now apply (update_memory_preserves_globals s f) with m'.
-      have Hgmp_w'' := @inv_glob_mem_ptr_writable fenv _ _ Hinv'.
+      have Hgmp_w'' := @inv_gmp_w fenv _ _ Hinv'.
       assert (Z.of_N (gmp_v + 8)%N < Wasm_int.Int32.modulus)%Z as HgmpModulus by now
           apply mem_length_upper_bound in Hmem5; simpl_modulus; cbn in Hmem5 |- *.
       assert (HfsEq: s_funcs s = s_funcs s') by now subst.
@@ -2438,8 +2441,11 @@ Proof.
           apply store_lim_max in Hm'. congruence. }
         eapply update_mem_preserves_INV; auto. apply Hinv. eassumption. erewrite <- H2. lia.
         congruence. exists (mem_size m); split; auto. unfold mem_size. congruence. }
-      have I := Hinv'.
-      destruct I as [_ _ _ Hgmp_w' _ Hglob_mut Hlinmem' Hgmp' _ _ _ _ _ Hgmp_mult_two _ _].
+      have Hgmp_w' := @inv_gmp_w fenv _ _ Hinv'.
+      have Hglob_mut := @inv_mut fenv _ _ Hinv'.
+      have Hlinmem' := @inv_mem fenv _ _ Hinv'.
+      have Hgmp' := @inv_gmp_bound fenv _ _ Hinv'.
+      have Hgmp_mult_two := @inv_gmp_even fenv _ _ Hinv'.
       destruct Hlinmem' as [Hmem1' [m'' [Hmem2' [size' [Hmem3' [Hmem4' Hmem5']]]]]].
       destruct (Hgmp_w' (VAL_int32 (Wasm_int.Int32.iadd (N_to_i32 gmp_v) (nat_to_i32 8)))) as [s_final Hupd_glob].
       assert (smem s' (f_inst f) = Some m'). {
@@ -2461,7 +2467,7 @@ Proof.
       }
       assert (Hsglobval_s':sglob_val s' (f_inst f) glob_mem_ptr = Some (VAL_num (VAL_int32 (N_to_i32 gmp_v)))) by
         now apply (update_memory_preserves_globals s f) with m'.
-      have Hgmp_w'' := @inv_glob_mem_ptr_writable fenv _ _ Hinv'.
+      have Hgmp_w'' := @inv_gmp_w fenv _ _ Hinv'.
       assert (Z.of_N (gmp_v + 8)%N < Wasm_int.Int32.modulus)%Z as HgmpModulus by now
           apply mem_length_upper_bound in Hmem5; simpl_modulus; cbn in Hmem5 |- *.
       assert (HfsEq: s_funcs s = s_funcs s') by now subst.
@@ -3668,9 +3674,9 @@ Proof.
     - { (* mulc *)
         inversion H1; subst x1 y0.
         inversion Hres as [Hv_mulc].
-        have HnoGlobDups := @inv_inst_globals_nodup fenv _ _ Hinv.
-        have Hmult2 := @inv_glob_mem_ptr_multiple_of_two fenv _ _ Hinv.
-        have Hi64tempsW := @inv_i64_glob_tmps_writable fenv _ _ Hinv.
+        have HnoGlobDups := @inv_globals_nodup fenv _ _ Hinv.
+        have Hmult2 := @inv_gmp_even fenv _ _ Hinv.
+        have Hi64tempsW := @inv_i64_w fenv _ _ Hinv.
         assert (Hglob_tmp1: i64_glob glob_tmp1) by now constructor.
         assert (Hglob_tmp2: i64_glob glob_tmp2) by now right; constructor.
         assert (Hglob_tmp3: i64_glob glob_tmp3) by now right; right; constructor.
@@ -3690,42 +3696,42 @@ Proof.
         destruct (Hi64tempsW glob_tmp1 Hglob_tmp1 (VAL_int64 (Int64.repr (lo (to_Z n1) * lo (to_Z n2))%Z))) as [sr1 HupdGlob1].
         assert (HINV1: INV fenv sr1 f) by now eapply update_global_preserves_INV with (sr:=s) (sr':=sr1) (i:=glob_tmp1) (num:=(VAL_int64 (Int64.repr (lo (to_Z n1) * lo (to_Z n2))%Z))); eauto; [discriminate|now intros|now intros].
         have Hmem_sr1 := update_global_preserves_memory _ _ _ _ _ HupdGlob1. symmetry in Hmem_sr1. rewrite Hmem2 in Hmem_sr1.
-        have Hi64tempsW1 := @inv_i64_glob_tmps_writable fenv _ _ HINV1.
+        have Hi64tempsW1 := @inv_i64_w fenv _ _ HINV1.
         destruct (Hi64tempsW1 glob_tmp2 Hglob_tmp2 (VAL_int64 (Int64.repr (hi (to_Z n1) * lo (to_Z n2))%Z))) as [sr2 HupdGlob2].
         assert (HINV2: INV fenv sr2 f) by now eapply update_global_preserves_INV with (sr:=sr1) (sr':=sr2) (i:=glob_tmp2) (num:=(VAL_int64 (Int64.repr (hi (to_Z n1) * lo (to_Z n2))%Z))); eauto; [discriminate|now intros|now intros].
         have Hmem_sr2 := update_global_preserves_memory _ _ _ _ _ HupdGlob2. symmetry in Hmem_sr2.
         rewrite Hmem_sr1 in Hmem_sr2.
-        have Hi64tempsW2 := @inv_i64_glob_tmps_writable fenv _ _ HINV2.
+        have Hi64tempsW2 := @inv_i64_w fenv _ _ HINV2.
         destruct (Hi64tempsW2 glob_tmp3 Hglob_tmp3 (VAL_int64 (Int64.repr (lo (to_Z n1) * hi (to_Z n2))%Z))) as [sr3 HupdGlob3].
         assert (HINV3: INV fenv sr3 f) by now eapply update_global_preserves_INV with (sr:=sr2) (sr':=sr3) (i:=glob_tmp3) (num:=(VAL_int64 (Int64.repr (lo (to_Z n1) * hi (to_Z n2))%Z))); eauto; [discriminate|now intros|now intros].
         have Hmem_sr3 := update_global_preserves_memory _ _ _ _ _ HupdGlob3. symmetry in Hmem_sr3.
         rewrite Hmem_sr2 in Hmem_sr3.
-        have Hi64tempsW3 := @inv_i64_glob_tmps_writable fenv _ _ HINV3.
+        have Hi64tempsW3 := @inv_i64_w fenv _ _ HINV3.
         destruct (Hi64tempsW3 glob_tmp4 Hglob_tmp4 (VAL_int64 (Int64.repr (hi (to_Z n1) * hi (to_Z n2))%Z))) as [sr4 HupdGlob4].
         assert (HINV4: INV fenv sr4 f) by now eapply update_global_preserves_INV with (sr:=sr3) (sr':=sr4) (i:=glob_tmp4) (num:=(VAL_int64 (Int64.repr (hi (to_Z n1) * hi (to_Z n2))%Z))); eauto; [discriminate|now intros|now intros].
         have Hmem_sr4 := update_global_preserves_memory _ _ _ _ _ HupdGlob4. symmetry in Hmem_sr4.
         rewrite Hmem_sr3 in Hmem_sr4.
-        have Hi64tempsW4 := @inv_i64_glob_tmps_writable fenv _ _ HINV4.
+        have Hi64tempsW4 := @inv_i64_w fenv _ _ HINV4.
         destruct (Hi64tempsW4 glob_tmp3 Hglob_tmp3 (VAL_int64 (Int64.repr crs))) as [sr5 HupdGlob5].
         assert (HINV5: INV fenv sr5 f) by now eapply update_global_preserves_INV with (sr:=sr4) (sr':=sr5) (i:=glob_tmp3) (num:=(VAL_int64 (Int64.repr crs))); eauto; [discriminate|now intros|now intros].
         have Hmem_sr5 := update_global_preserves_memory _ _ _ _ _ HupdGlob5. symmetry in Hmem_sr5.
         rewrite Hmem_sr4 in Hmem_sr5.
-        have Hi64tempsW5 := @inv_i64_glob_tmps_writable fenv _ _ HINV5.
+        have Hi64tempsW5 := @inv_i64_w fenv _ _ HINV5.
         destruct (Hi64tempsW5 glob_tmp2 Hglob_tmp2 (VAL_int64 (Int64.repr hi64))) as [sr6 HupdGlob6].
         assert (HINV6: INV fenv sr6 f) by now eapply update_global_preserves_INV with (sr:=sr5) (sr':=sr6) (i:=glob_tmp2) (num:=(VAL_int64 (Int64.repr hi64))); eauto; [discriminate|now intros|now intros].
         have Hmem_sr6 := update_global_preserves_memory _ _ _ _ _ HupdGlob6. symmetry in Hmem_sr6.
         rewrite Hmem_sr5 in Hmem_sr6.
-        have Hi64tempsW6 := @inv_i64_glob_tmps_writable fenv _ _ HINV6.
+        have Hi64tempsW6 := @inv_i64_w fenv _ _ HINV6.
         destruct (Hi64tempsW6 glob_tmp1 Hglob_tmp1 (VAL_int64 (Int64.repr lo64))) as [sr7 HupdGlob7].
         assert (HINV7: INV fenv sr7 f) by now eapply update_global_preserves_INV with (sr:=sr6) (sr':=sr7) (i:=glob_tmp1) (num:=(VAL_int64 (Int64.repr lo64))); eauto; [discriminate|now intros|now intros].
         have Hmem_sr7 := update_global_preserves_memory _ _ _ _ _ HupdGlob7. symmetry in Hmem_sr7.
         rewrite Hmem_sr6 in Hmem_sr7.
-        have Hi64tempsW7 := @inv_i64_glob_tmps_writable fenv _ _ HINV7.
+        have Hi64tempsW7 := @inv_i64_w fenv _ _ HINV7.
         destruct (Hi64tempsW7 glob_tmp2 Hglob_tmp2 (VAL_int64 (Int64.repr hi63))) as [sr8 HupdGlob8].
         assert (HINV8: INV fenv sr8 f) by now eapply update_global_preserves_INV with (sr:=sr7) (sr':=sr8) (i:=glob_tmp2) (num:=(VAL_int64 (Int64.repr hi63))); eauto; [discriminate|now intros|now intros].
         have Hmem_sr8 := update_global_preserves_memory _ _ _ _ _ HupdGlob8. symmetry in Hmem_sr8.
         rewrite Hmem_sr7 in Hmem_sr8.
-        have Hi64tempsW8 := @inv_i64_glob_tmps_writable fenv _ _ HINV8.
+        have Hi64tempsW8 := @inv_i64_w fenv _ _ HINV8.
         destruct (Hi64tempsW8 glob_tmp1 Hglob_tmp1 (VAL_int64 (Int64.repr lo63))) as [sr9 HupdGlob9].
         assert (HINV9: INV fenv sr9 f) by now eapply update_global_preserves_INV with (sr:=sr8) (sr':=sr9) (i:=glob_tmp1) (num:=(VAL_int64 (Int64.repr lo63))); eauto; [discriminate|now intros|now intros].
         have Hmem_sr9 := update_global_preserves_memory _ _ _ _ _ HupdGlob9. symmetry in Hmem_sr9.
@@ -4003,14 +4009,14 @@ Proof.
     - { (* diveucl *)
         inversion H1; subst x1 y0.
         inversion Hres as [Hv_diveucl].
-        have HnoGlobDups := @inv_inst_globals_nodup fenv _ _ Hinv.
-        have Hmult2 := @inv_glob_mem_ptr_multiple_of_two fenv _ _ Hinv.
-        have Hi64tempsW := @inv_i64_glob_tmps_writable fenv _ _ Hinv.
+        have HnoGlobDups := @inv_globals_nodup fenv _ _ Hinv.
+        have Hmult2 := @inv_gmp_even fenv _ _ Hinv.
+        have Hi64tempsW := @inv_i64_w fenv _ _ Hinv.
         assert (Hglob_tmp1: i64_glob glob_tmp1) by now constructor. assert (Hglob_tmp2: i64_glob glob_tmp2) by now right; constructor.
         destruct (Hi64tempsW glob_tmp1 Hglob_tmp1 (VAL_int64 (Int64.repr (to_Z (fst (diveucl n1 n2)%uint63))))) as [sr1 HupdGlob1].
         assert (HINV1: INV fenv sr1 f) by now eapply update_global_preserves_INV with (sr:=s) (sr':=sr1) (i:=glob_tmp1) (num:=(VAL_int64 (Int64.repr (to_Z (fst (diveucl n1 n2)%uint63))))); eauto; [discriminate|now intros|now intros].
         have Hmem_sr1 := update_global_preserves_memory _ _ _ _ _ HupdGlob1. symmetry in Hmem_sr1. rewrite Hmem2 in Hmem_sr1.
-        have Hi64tempsW1 := @inv_i64_glob_tmps_writable fenv _ _ HINV1.
+        have Hi64tempsW1 := @inv_i64_w fenv _ _ HINV1.
         destruct (Hi64tempsW1 glob_tmp2 Hglob_tmp2 (VAL_int64 (Int64.repr (to_Z (snd (diveucl n1 n2)%uint63))))) as [sr2 HupdGlob2].
         assert (Hrange' : (-1 < Z.of_N gmp_v < Int32.modulus)%Z) by lia.
         destruct (Hmult2 gmp_v m Hmem2 Hgmp Hrange') as [n0 Hn0].
@@ -4364,9 +4370,9 @@ Proof.
       clear Htrue Hfalse Hc0 Hc1 Heq Hlt Hgt true_tag false_tag bool_tag eq_tag lt_tag gt_tag comp_tag carry_tag c0_tag c1_tag.
       rename x into arg1, y into arg2, z into arg3.
       rename n1 into xh, n2 into xl, n3 into y.
-      have HnoGlobDups := @inv_inst_globals_nodup fenv _ _ Hinv.
-      have Hmult2 := @inv_glob_mem_ptr_multiple_of_two fenv _ _ Hinv.
-      have Hi64tempsW := @inv_i64_glob_tmps_writable fenv _ _ Hinv.
+      have HnoGlobDups := @inv_globals_nodup fenv _ _ Hinv.
+      have Hmult2 := @inv_gmp_even fenv _ _ Hinv.
+      have Hi64tempsW := @inv_i64_w fenv _ _ Hinv.
       assert (Hglob_tmp1: i64_glob glob_tmp1) by (cbn; tauto).
       assert (Hglob_tmp2: i64_glob glob_tmp2) by (cbn; tauto).
       assert (Hglob_tmp3: i64_glob glob_tmp3) by (cbn; tauto).
@@ -4568,25 +4574,25 @@ Proof.
         have Hs0m := update_global_preserves_memory _ _ _ _ _ Hupd0. symmetry in Hs0m. rewrite Hmem2 in Hs0m.
         have : INV fenv s0 f.
         eapply update_global_preserves_INV; eauto. right; split; auto. discriminate. now intros. now intros.
-        intros HINV0. have Hi64w0 := @inv_i64_glob_tmps_writable fenv _ _ HINV0.
+        intros HINV0. have Hi64w0 := @inv_i64_w fenv _ _ HINV0.
         destruct (Hi64w0 glob_tmp2 Hglob_tmp2 (VAL_int64 (Int64.repr (to_Z xl)))) as [s1 Hupd1]. clear Hi64w0.
         have Hs1m := update_global_preserves_memory _ _ _ _ _ Hupd1. symmetry in Hs1m. rewrite Hs0m in Hs1m.
         have : INV fenv s1 f.
         eapply update_global_preserves_INV with (sr:=s0) (i:=glob_tmp2) (num:=VAL_int64 (Int64.repr (to_Z xl))); eauto.
         discriminate. now intros. now intros.
-        intros HINV1. have Hi64w1 := @inv_i64_glob_tmps_writable fenv _ _ HINV1.
+        intros HINV1. have Hi64w1 := @inv_i64_w fenv _ _ HINV1.
         destruct (Hi64w1 glob_tmp3 Hglob_tmp3 (VAL_int64 (Int64.repr (to_Z y)))) as [s2 Hupd2]. clear Hi64w1.
         have Hs2m := update_global_preserves_memory _ _ _ _ _ Hupd2. symmetry in Hs2m. rewrite Hs1m in Hs2m.
         have : INV fenv s2 f.
         eapply update_global_preserves_INV with (sr:=s1) (i:=glob_tmp3) (num:=VAL_int64 (Int64.repr (to_Z y))); eauto.
         discriminate. now intros. now intros.
-        intros HINV2. have Hi64w2 := @inv_i64_glob_tmps_writable fenv _ _ HINV2.
+        intros HINV2. have Hi64w2 := @inv_i64_w fenv _ _ HINV2.
         destruct (Hi64w2 glob_tmp4 Hglob_tmp4 (VAL_int64 (Int64.repr 0))) as [s3 Hupd3]. clear Hi64w2.
         have Hs3m := update_global_preserves_memory _ _ _ _ _ Hupd3. symmetry in Hs3m. rewrite Hs2m in Hs3m.
         have : INV fenv s3 f.
         eapply update_global_preserves_INV with (sr:=s2) (i:=glob_tmp4) (num:=VAL_int64 (Int64.repr 0)); eauto.
         discriminate. now intros. now intros.
-        intros HINV3. have Hcap := @inv_glob_tmp_i32_writable fenv _ _ HINV3.
+        intros HINV3. have Hcap := @inv_tmp_w fenv _ _ HINV3.
         destruct (Hcap (VAL_int32 (Int32.repr 0))) as [s4 Hupd4]. clear Hcap.
         have Hs4m := update_global_preserves_memory _ _ _ _ _ Hupd4. symmetry in Hs4m. rewrite Hs3m in Hs4m.
         have : INV fenv s4 f.
@@ -4778,8 +4784,11 @@ Proof.
           apply store_lim_max in Hm'. congruence. }
         eapply update_mem_preserves_INV; auto. apply Hinv. eassumption. erewrite <- H. lia.
         congruence. exists (mem_size m); split; auto. unfold mem_size. congruence. }
-      have I := Hinv'.
-      destruct I as [_ _ _ Hgmp_w' _ Hglob_mut Hlinmem' Hgmp' _ _ _ _ _ Hgmp_mult_two _ _].
+      have Hgmp_w' := @inv_gmp_w fenv _ _ Hinv'.
+      have Hglob_mut := @inv_mut fenv _ _ Hinv'.
+      have Hlinmem' := @inv_mem fenv _ _ Hinv'.
+      have Hgmp' := @inv_gmp_bound fenv _ _ Hinv'.
+      have Hgmp_mult_two := @inv_gmp_even fenv _ _ Hinv'.
       destruct Hlinmem' as [Hmem1' [m'' [Hmem2' [size' [Hmem3' [Hmem4' Hmem5']]]]]].
       destruct (Hgmp_w' (VAL_int32 (Wasm_int.Int32.iadd (N_to_i32 gmp_v) (nat_to_i32 8)))) as [s_final Hupd_glob].
       assert (smem s' (f_inst f) = Some m'). {
@@ -4801,7 +4810,7 @@ Proof.
       }
       assert (Hsglobval_s':sglob_val s' (f_inst f) glob_mem_ptr = Some (VAL_num (VAL_int32 (N_to_i32 gmp_v)))) by
         now apply (update_memory_preserves_globals s f) with m'.
-      have Hgmp_w'' := @inv_glob_mem_ptr_writable fenv _ _ Hinv'.
+      have Hgmp_w'' := @inv_gmp_w fenv _ _ Hinv'.
       assert (Z.of_N (gmp_v + 8)%N < Wasm_int.Int32.modulus)%Z as HgmpModulus by lia.
       assert (HfsEq: s_funcs s = s_funcs s') by now subst.
       assert (HfsEq': s_funcs s' = s_funcs s_final) by now apply update_global_preserves_funcs in Hupd_glob.

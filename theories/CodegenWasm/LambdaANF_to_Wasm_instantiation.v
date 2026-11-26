@@ -1948,7 +1948,22 @@ Proof.
   split. apply Hred.
   split=>//.
   (* INV holds now *)
-  apply Build_INV.
+  refine {| inv_result_w := _;
+            inv_oom_w := _;
+            inv_oom_zero := _;
+            inv_gmp_w := _;
+            inv_tmp_w := _;
+            inv_mut := _;
+            inv_mem := _;
+            inv_gmp_bound := _;
+            inv_locals := _;
+            inv_funcs_bound := _;
+            inv_globals_nodup := _;
+            inv_table := _;
+            inv_types := _;
+            inv_gmp_even := _;
+            inv_funcs_id := _;
+            inv_i64_w := _ |}.
   - (* glob_result writable *)
     intro. intros. destruct (H val) as [s Hs].
     unfold global_var_w, supdate_glob, supdate_glob_s, sglob, sglob_ind in *.

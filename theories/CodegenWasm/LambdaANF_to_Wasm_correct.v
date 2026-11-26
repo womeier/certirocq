@@ -1100,40 +1100,40 @@ Definition INV_inst_funcs_id sr f := forall i,
 
    also depends on fenv, shouldn't depend on lenv *)
 Record INV (s : store_record) (f : frame) : Prop := {
-  inv_glob_result_writable : INV_glob_result_writable s f;
-  inv_glob_out_of_mem_writable : INV_glob_out_of_mem_writable s f;
-  inv_glob_out_of_mem_is_zero : INV_glob_out_of_mem_is_zero s f;
-  inv_glob_mem_ptr_writable : INV_glob_mem_ptr_writable s f;
-  inv_glob_tmp_i32_writable : INV_glob_tmp_i32_writable s f;
-  inv_globals_all_mut : INV_globals_all_mut s f;
-  inv_linear_memory : INV_linear_memory s f;
-  inv_glob_mem_ptr_in_linear_memory : INV_glob_mem_ptr_in_linear_memory s f;
-  inv_locals_all_i32 : INV_locals_all_i32 f;
-  inv_num_functions_bounds : INV_num_functions_bounds s f;
-  inv_inst_globals_nodup : INV_inst_globals_nodup f;
-  inv_table_id : INV_table_id s f;
+  inv_result_w : INV_glob_result_writable s f;
+  inv_oom_w : INV_glob_out_of_mem_writable s f;
+  inv_oom_zero : INV_glob_out_of_mem_is_zero s f;
+  inv_gmp_w : INV_glob_mem_ptr_writable s f;
+  inv_tmp_w : INV_glob_tmp_i32_writable s f;
+  inv_mut : INV_globals_all_mut s f;
+  inv_mem : INV_linear_memory s f;
+  inv_gmp_bound : INV_glob_mem_ptr_in_linear_memory s f;
+  inv_locals : INV_locals_all_i32 f;
+  inv_funcs_bound : INV_num_functions_bounds s f;
+  inv_globals_nodup : INV_inst_globals_nodup f;
+  inv_table : INV_table_id s f;
   inv_types : INV_types f;
-  inv_glob_mem_ptr_multiple_of_two : INV_glob_mem_ptr_multiple_of_two s f;
-  inv_inst_funcs_id : INV_inst_funcs_id s f;
-  inv_i64_glob_tmps_writable : INV_i64_glob_tmps_writable s f
+  inv_gmp_even : INV_glob_mem_ptr_multiple_of_two s f;
+  inv_funcs_id : INV_inst_funcs_id s f;
+  inv_i64_w : INV_i64_glob_tmps_writable s f
 }.
 
-Arguments inv_glob_result_writable {s f} _.
-Arguments inv_glob_out_of_mem_writable {s f} _.
-Arguments inv_glob_out_of_mem_is_zero {s f} _.
-Arguments inv_glob_mem_ptr_writable {s f} _.
-Arguments inv_glob_tmp_i32_writable {s f} _.
-Arguments inv_globals_all_mut {s f} _.
-Arguments inv_linear_memory {s f} _.
-Arguments inv_glob_mem_ptr_in_linear_memory {s f} _.
-Arguments inv_locals_all_i32 {s f} _.
-Arguments inv_num_functions_bounds {s f} _.
-Arguments inv_inst_globals_nodup {s f} _.
-Arguments inv_table_id {s f} _.
+Arguments inv_result_w {s f} _.
+Arguments inv_oom_w {s f} _.
+Arguments inv_oom_zero {s f} _.
+Arguments inv_gmp_w {s f} _.
+Arguments inv_tmp_w {s f} _.
+Arguments inv_mut {s f} _.
+Arguments inv_mem {s f} _.
+Arguments inv_gmp_bound {s f} _.
+Arguments inv_locals {s f} _.
+Arguments inv_funcs_bound {s f} _.
+Arguments inv_globals_nodup {s f} _.
+Arguments inv_table {s f} _.
 Arguments inv_types {s f} _.
-Arguments inv_glob_mem_ptr_multiple_of_two {s f} _.
-Arguments inv_inst_funcs_id {s f} _.
-Arguments inv_i64_glob_tmps_writable {s f} _.
+Arguments inv_gmp_even {s f} _.
+Arguments inv_funcs_id {s f} _.
+Arguments inv_i64_w {s f} _.
 
 Lemma globs_disjoint : forall i i',
   i32_glob i -> i64_glob i' -> (i < i')%N.
@@ -1399,24 +1399,67 @@ Corollary update_global_preserves_INV : forall sr sr' i f m num,
   supdate_glob sr (f_inst f) i (VAL_num num) = Some sr' ->
   INV sr' f.
 Proof with eassumption.
-  intros. destruct H0 as [? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ?].
-  apply Build_INV.
-  - eapply update_global_preserves_global_var_w...
-  - eapply update_global_preserves_global_var_w...
-  - eapply update_global_preserves_glob_out_of_mem_is_zero...
-  - eapply update_global_preserves_global_var_w...
-  - eapply update_global_preserves_global_var_w...
-  - eapply update_global_preserves_globals_all_mut...
-  - eapply update_global_preserves_linear_memory...
-  - eapply update_global_preserves_glob_mem_ptr_in_linear_memory...
-  - assumption.
-  - eapply update_global_preserves_num_functions_bounds...
-  - assumption.
-  - eapply update_global_preserves_table_id...
-  - eapply update_global_preserves_types...
-  - eapply update_global_preserves_glob_mem_ptr_multiple_of_two with (sr:=sr); eauto.
-  - eapply update_global_preserves_inst_funcs_id...
-  - eapply update_global_preserves_i64_glob_tmps_writable...
+  intros sr sr' i f m num Hi Hinv Hout Hmem Hbound Heven Hupd.
+  refine {| inv_result_w := _;
+            inv_oom_w := _;
+            inv_oom_zero := _;
+            inv_gmp_w := _;
+            inv_tmp_w := _;
+            inv_mut := _;
+            inv_mem := _;
+            inv_gmp_bound := _;
+            inv_locals := inv_locals Hinv;
+            inv_funcs_bound := _;
+            inv_globals_nodup := inv_globals_nodup Hinv;
+            inv_table := _;
+            inv_types := inv_types Hinv;
+            inv_gmp_even := _;
+            inv_funcs_id := _;
+            inv_i64_w := _ |}.
+  - eapply update_global_preserves_global_var_w; eauto using inv_result_w.
+  - eapply update_global_preserves_global_var_w; eauto using inv_oom_w.
+  - eapply update_global_preserves_glob_out_of_mem_is_zero;
+      eauto using inv_oom_zero, inv_globals_nodup.
+  - eapply update_global_preserves_global_var_w; eauto using inv_gmp_w.
+  - eapply update_global_preserves_global_var_w; eauto using inv_tmp_w.
+  - eapply update_global_preserves_globals_all_mut;
+      eauto using inv_globals_nodup, inv_mut.
+  - eapply update_global_preserves_linear_memory; eauto using inv_mem.
+  - eapply update_global_preserves_glob_mem_ptr_in_linear_memory;
+      eauto using inv_gmp_bound, inv_globals_nodup.
+  - eapply update_global_preserves_num_functions_bounds; eauto using inv_funcs_bound.
+  - eapply update_global_preserves_table_id; eauto using inv_table, inv_globals_nodup.
+  - eapply update_global_preserves_glob_mem_ptr_multiple_of_two with (sr:=sr);
+      eauto using inv_gmp_even, inv_globals_nodup.
+  - eapply update_global_preserves_inst_funcs_id; eauto using inv_funcs_id.
+  - eapply update_global_preserves_i64_glob_tmps_writable; eauto using inv_i64_w.
+Qed.
+
+Corollary change_locals_preserves_INV : forall sr f f' l,
+  INV sr f ->
+  INV_locals_all_i32 f' ->
+  f' = {| f_locs := l
+        ; f_inst := f_inst f
+        |} ->
+  INV sr f'.
+Proof with eauto.
+  intros sr f f' l Hinv Hlocals ->.
+  refine {| inv_result_w := inv_result_w Hinv;
+            inv_oom_w := inv_oom_w Hinv;
+            inv_oom_zero := inv_oom_zero Hinv;
+            inv_gmp_w := inv_gmp_w Hinv;
+            inv_tmp_w := inv_tmp_w Hinv;
+            inv_mut := inv_mut Hinv;
+            inv_mem := inv_mem Hinv;
+            inv_gmp_bound := inv_gmp_bound Hinv;
+            inv_locals := Hlocals;
+            inv_funcs_bound := inv_funcs_bound Hinv;
+            inv_globals_nodup := inv_globals_nodup Hinv;
+            inv_table := inv_table Hinv;
+            inv_types := inv_types Hinv;
+            inv_gmp_even := inv_gmp_even Hinv;
+            inv_funcs_id := inv_funcs_id Hinv;
+            inv_i64_w := inv_i64_w Hinv |}.
 Qed.
 
 Corollary update_local_preserves_INV : forall sr f f' x' v,
@@ -1428,9 +1471,8 @@ Corollary update_local_preserves_INV : forall sr f f' x' v,
   INV sr f'.
 Proof with eauto.
   intros sr f f' x' v Hinv Hbound ->.
-  destruct Hinv as [Hres Hout Hzero Hgmp Htmp Hmut Hmem Hgmpmem Hlocals
-                    Hfuncs Hnodup Htable Htypes Heven Hids Hi64].
-  apply Build_INV; try assumption.
+  eapply change_locals_preserves_INV; [exact Hinv | | reflexivity].
+  have Hlocals := inv_locals Hinv.
   unfold INV_locals_all_i32 in *. cbn. intros i vi Hlookup.
   destruct (Nat.eq_dec x' i).
   - (* i=x' *)
@@ -1438,19 +1480,6 @@ Proof with eauto.
     erewrite set_nth_nth_error_same in Hlookup; eauto. now inv Hlookup.
   - (* i<>x' *)
     rewrite set_nth_nth_error_other in Hlookup; eauto.
-Qed.
-
-Corollary change_locals_preserves_INV : forall sr f f' l,
-  INV sr f ->
-  INV_locals_all_i32 f' ->
-  f' = {| f_locs := l
-        ; f_inst := f_inst f
-        |} ->
-  INV sr f'.
-Proof with eauto.
-  intros.
-  destruct H as [? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ?]. subst.
-  apply Build_INV; assumption.
 Qed.
 
 Corollary init_locals_preserves_INV : forall sr f f' args n,
@@ -1659,26 +1688,41 @@ Corollary update_mem_preserves_INV : forall s s' f m m' vd,
   upd_s_mem s (set_nth vd (s_mems s) 0 m') = s' ->
   INV s' f.
 Proof with eassumption.
-  intros.
-  destruct H as [Hres Hout Hzero Hgmp Htmp Hmut Hmem Hgmpmem Hlocals
-                 Hfuncs Hnodup Htable Htypes Heven Hids Hi64].
-  apply Build_INV.
-  - eapply update_mem_preserves_global_var_w...
-  - eapply update_mem_preserves_global_var_w...
-  - eapply update_mem_preserves_glob_out_of_mem_is_zero...
-  - eapply update_mem_preserves_global_var_w...
-  - eapply update_mem_preserves_global_var_w...
-  - eapply update_mem_preserves_all_mut...
-  - eapply update_mem_preserves_linear_memory...
-  - eapply update_mem_preserves_glob_mem_ptr_in_linear_memory; eauto. apply Hmem.
-  - assumption.
-  - eapply update_mem_preserves_num_functions_bounds...
-  - assumption.
-  - eapply update_mem_preserves_table_id...
-  - eapply update_mem_preserves_types...
-  - eapply update_mem_preserves_glob_mem_ptr_multiple_of_two...
-  - eapply update_mem_preserves_inst_funcs_id...
-  - unfold INV_i64_glob_tmps_writable. intros. now eapply update_mem_preserves_global_var_w.
+  intros s s' f m m' vd Hinv Hmem Hlength Hmax Hsize Hupd.
+  refine {| inv_result_w := _;
+            inv_oom_w := _;
+            inv_oom_zero := _;
+            inv_gmp_w := _;
+            inv_tmp_w := _;
+            inv_mut := _;
+            inv_mem := _;
+            inv_gmp_bound := _;
+            inv_locals := inv_locals Hinv;
+            inv_funcs_bound := _;
+            inv_globals_nodup := inv_globals_nodup Hinv;
+            inv_table := _;
+            inv_types := inv_types Hinv;
+            inv_gmp_even := _;
+            inv_funcs_id := _;
+            inv_i64_w := _ |}.
+  - eapply update_mem_preserves_global_var_w; eauto using inv_result_w.
+  - eapply update_mem_preserves_global_var_w; eauto using inv_oom_w.
+  - eapply update_mem_preserves_glob_out_of_mem_is_zero; eauto using inv_oom_zero.
+  - eapply update_mem_preserves_global_var_w; eauto using inv_gmp_w.
+  - eapply update_mem_preserves_global_var_w; eauto using inv_tmp_w.
+  - eapply update_mem_preserves_all_mut; eauto using inv_mut.
+  - eapply update_mem_preserves_linear_memory; eauto using inv_mem.
+  - eapply update_mem_preserves_glob_mem_ptr_in_linear_memory;
+      eauto using inv_gmp_bound, inv_gmp_w, inv_mut.
+    apply (inv_mem Hinv).
+  - eapply update_mem_preserves_num_functions_bounds; eauto using inv_funcs_bound.
+  - eapply update_mem_preserves_table_id; eauto using inv_table.
+  - eapply update_mem_preserves_glob_mem_ptr_multiple_of_two;
+      eauto using inv_gmp_even.
+  - eapply update_mem_preserves_inst_funcs_id; eauto using inv_funcs_id.
+  - unfold INV_i64_glob_tmps_writable. intros gidx Hi64.
+    eapply update_mem_preserves_global_var_w; [| exact Hupd].
+    exact (inv_i64_w Hinv gidx Hi64).
 Qed.
 
 Corollary smem_grow_preserves_INV : forall sr sr' fr bytes size,
@@ -1687,7 +1731,7 @@ Corollary smem_grow_preserves_INV : forall sr sr' fr bytes size,
   INV sr' fr.
 Proof.
   intros ????? Hinv Hgrow.
-  have INVlinmem := inv_linear_memory Hinv.
+  have INVlinmem := inv_mem Hinv.
   have I := INVlinmem. destruct I as [Hm1 [m [Hm2 [size' [Hm3 [Hm4 Hm5]]]]]].
   unfold smem_grow, smem in Hgrow, Hm2.
   rewrite Hm1 in Hgrow, Hm2. cbn in Hgrow, Hm2. rewrite Hm2 in Hgrow.
@@ -1830,12 +1874,17 @@ Lemma memory_grow_reduce_check_grow_mem : forall state sr fr gmp m,
 Proof.
   (* grow memory if necessary *)
   intros state sr fr gmp m Hinv Hgmp Hm HgmpBound HneedMoreMem.
-  unfold grow_memory_if_necessary. cbn. have I := Hinv.
-  destruct I as [_ INVresM_w _ INVgmp_w _ INVmuti32 INVlinmem HgmpInM ? ? HglobNodup _ _ _ _ _].
+  unfold grow_memory_if_necessary. cbn.
+  have INVresM_w := inv_oom_w Hinv.
+  have INVgmp_w := inv_gmp_w Hinv.
+  have INVmuti32 := inv_mut Hinv.
+  have INVlinmem := inv_mem Hinv.
+  have HgmpInM := inv_gmp_bound Hinv.
+  have HglobNodup := inv_globals_nodup Hinv.
   have I := INVlinmem. destruct I as [Hm1 [m' [Hm2 [size [Hm3 [Hm4 Hm5]]]]]].
   assert (m = m') by congruence. subst m'.
 
-  assert (global_var_r glob_mem_ptr sr fr) as H2. {
+  assert (global_var_r glob_mem_ptr sr fr) as Hgmp_r. {
     apply global_var_w_implies_global_var_r; auto. cbn. tauto.
   }
   have H' := HgmpInM _ _ Hm2 Hgmp HgmpBound.
@@ -1863,12 +1912,12 @@ Proof.
     dostep_nary 1. eapply r_memory_grow_success. apply Hgrow.
     dostep_nary 2. constructor. apply rs_relop=>//. cbn.
     dostep'. constructor. apply rs_if_false.
-    { unfold Int32.eq. cbn. rewrite zeq_false. reflexivity. intro.
+    { unfold Int32.eq. cbn. rewrite zeq_false. reflexivity. intro HgrowSentinel.
       unfold smem, smem_grow in Hgrow, Hm2.
       rewrite Hm1 in Hgrow, Hm2. cbn in Hgrow, Hm2.
       destruct (s_mems sr)=>//. inv Hm2.
       destruct (mem_grow m 1)=>//. inv Hgrow.
-      rewrite Wasm_int.Int32.Z_mod_modulus_id in H1.
+      rewrite Wasm_int.Int32.Z_mod_modulus_id in HgrowSentinel.
       unfold mem_limit_bound in HgrowSize. lia.
       unfold mem_limit_bound in HgrowSize. simpl_modulus. cbn. lia. }
     dostep'. eapply r_block with (t1s:=[::]) (t2s:=[::])(vs:=[::]); auto.
@@ -1877,12 +1926,12 @@ Proof.
 
     intros. split. eapply smem_grow_funcs; eauto. split.
     { (* value relation preserved *)
-      intros.
+      intros wal val Hrepr.
       unfold smem_grow in Hgrow. rewrite Hm1 in Hgrow, Hm2. cbn in Hgrow.
       destruct (s_mems sr) eqn:Hm'=>//.
       unfold smem in Hm. rewrite Hm1 Hm' in Hm. injection Hm as ->.
       destruct (mem_grow m 1) eqn:Hgrow'=>//. inv Hgrow.
-      eapply val_relation_depends_on_mem_smaller_than_gmp_and_funcs. 11: apply H1.
+      eapply val_relation_depends_on_mem_smaller_than_gmp_and_funcs. 11: apply Hrepr.
       - reflexivity.
       - unfold smem. rewrite Hm1 Hm'. reflexivity.
       - unfold smem. rewrite Hm1. reflexivity.
@@ -1899,12 +1948,12 @@ Proof.
     { (* invariant *)
       eapply smem_grow_preserves_INV; eauto. }
     { (* enough memory available *)
-      intros. split.
+      intros m' HgrownMem. split.
       - erewrite <- smem_grow_sglob_val; eauto.
-      - unfold smem, smem_grow in Hgrow, H1, Hm2.
-        rewrite Hm1 in H1, Hgrow, Hm2. cbn in H1, Hgrow, Hm2. rewrite Hm2 in Hgrow.
-        destruct (mem_grow m 1) eqn:Hgrow'=>//. inv Hgrow. cbn in H1.
-        destruct (s_mems sr)=>//. injection Hm2 as ->. injection H1 as ->.
+      - unfold smem, smem_grow in Hgrow, HgrownMem, Hm2.
+        rewrite Hm1 in HgrownMem, Hgrow, Hm2. cbn in HgrownMem, Hgrow, Hm2. rewrite Hm2 in Hgrow.
+        destruct (mem_grow m 1) eqn:Hgrow'=>//. inv Hgrow. cbn in HgrownMem.
+        destruct (s_mems sr)=>//. injection Hm2 as ->. injection HgrownMem as ->.
         apply LambdaANF_to_Wasm_utils.mem_grow_length in Hgrow'. lia.
     }
   }
@@ -1944,10 +1993,10 @@ Proof.
     split. eapply update_global_preserves_funcs; eassumption.
     split.
     { (* val relation preserved *)
-      intros. subst size.
+      intros wal val Hrepr. subst size.
       have Hlength := mem_length_upper_bound _ Hm5.
       unfold page_size, max_mem_pages in Hlength. cbn in Hlength.
-      eapply val_relation_depends_on_mem_smaller_than_gmp_and_funcs. 11: apply H1. all: eauto.
+      eapply val_relation_depends_on_mem_smaller_than_gmp_and_funcs. 11: apply Hrepr. all: eauto.
       - eapply update_global_preserves_funcs. eassumption.
       - erewrite <- update_global_preserves_memory; eassumption.
       - simpl_modulus. cbn. lia.
@@ -1989,8 +2038,9 @@ Proof.
   have _x := Wasm_int.Int32.repr 42. (* witness *)
   (* grow memory if necessary *)
   intros state sr fr gmp m Hinv Hgmp Hm HgmpBound HenoughMem.
-  unfold grow_memory_if_necessary. cbn. have I := Hinv.
-  destruct I as [_ INVresM_w _ INVgmp_w _ INVmut INVlinmem HgmpInM _ _ _ _ _ _ _ _].
+  unfold grow_memory_if_necessary. cbn.
+  have INVlinmem := inv_mem Hinv.
+  have HgmpInM := inv_gmp_bound Hinv.
   have I := INVlinmem. destruct I as [Hm1 [m' [Hm2 [size [Hm3 [Hm4 Hm5]]]]]].
   assert (m' = m) by congruence. subst m'.
 
@@ -2020,9 +2070,9 @@ Proof.
   split. assumption.
 
   (* enough space *)
-  intros. unfold max_mem_pages in *. subst size.
+  intros m' HsameMem. unfold max_mem_pages in *. subst size.
   split. assumption.
-  solve_eq m m0.
+  solve_eq m m'.
   unfold Wasm_int.Int32.lt in HenoughMem.
   edestruct (zlt _ _) as [Ha|Ha]. 2: inv HenoughMem. clear HenoughMem.
   unfold Wasm_int.Int32.iadd, Wasm_int.Int32.add in Ha. cbn in Ha.
@@ -2131,19 +2181,16 @@ Proof.
   inv Hgrow.
   { (* enough memory statically, no check needed *)
     unfold min_available_memory in HmemAvail.
-    have I := Hinv. destruct I as [_ INVresM_w _ INVgmp_w _ INVmut INVlinmem HgmpInM ? ? _ _ _ _ _ _].
-    assert (global_var_r glob_mem_ptr sr fr) as Hgmp_r.
-    { apply global_var_w_implies_global_var_r.
-      now left; cbn. exact (inv_globals_all_mut Hinv).
-      exact (inv_glob_mem_ptr_writable Hinv). }
     left. exists sr.
     split. apply rt_refl.
-    repeat split=>//.
-    have H' := HmemAvail _ _ H2 Hgmp HgmpBound. lia.
+    split; first reflexivity.
+    split; first auto.
+    split; first assumption.
+    intros m' Hmem. split; first assumption.
+    have H' := HmemAvail _ _ Hmem Hgmp HgmpBound. lia.
   }
   { (* needs dynamic check if memory should be grown *)
-    have I := Hinv.
-    destruct I as [_ INVresM_w _ INVgmp_w _ INVmut INVlinmem HgmpInM ? ? _ _ _ _ _ _].
+    have INVlinmem := inv_mem Hinv.
     destruct INVlinmem as [Hm1 [m [Hm2 [size [Hm3 [Hm4 Hm5]]]]]].
     destruct ((~~ Wasm_int.Int32.lt
                  (Wasm_int.Int32.repr
@@ -2156,9 +2203,14 @@ Proof.
       have H' := memory_grow_reduce_check_grow_mem state _ _ _ _ Hinv Hgmp Hm2 HgmpBound HneedMoreMem.
       destruct H' as [[sr' [Hred [Hfuncs [HvalPreserved [Hinv' HenoughM]]]]] | H'].
       { (* success *)
-        left. exists sr'. repeat split=>//.
-        - destruct (HenoughM _ H2) as [? _]. assumption.
-        - destruct (HenoughM _ H2) as [_ ?]. unfold page_size in *. lia. }
+        left. exists sr'.
+        split; first exact Hred.
+        split; first exact Hfuncs.
+        split; first exact HvalPreserved.
+        split; first exact Hinv'.
+        intros m' Hmem. split.
+        - destruct (HenoughM _ Hmem) as [? _]. assumption.
+        - destruct (HenoughM _ Hmem) as [_ ?]. unfold page_size in *. lia. }
       { (* out of mem *)
         right. intros.
         destruct (H' _ lh) as [sr' [k' [lh' [Hred [Hfuncs [HvalPreserved HoutofMem]]]]]].
@@ -2168,9 +2220,14 @@ Proof.
      have H' := memory_grow_reduce_check_enough state _ _ _ _ Hinv Hgmp Hm2 HgmpBound HenoughMem.
      destruct H' as [sr' [Hred [Hfuncs [HvalPreserved [Hinv' HenoughM]]]]].
      (* success *)
-     left. exists sr'. repeat split=>//.
-     - destruct (HenoughM _ H2) as [? _]. assumption.
-     - destruct (HenoughM _ H2) as [_ ?]. unfold page_size in *. lia.
+     left. exists sr'.
+     split; first exact Hred.
+     split; first exact Hfuncs.
+     split; first exact HvalPreserved.
+     split; first exact Hinv'.
+     intros m' Hmem. split.
+     - destruct (HenoughM _ Hmem) as [? _]. assumption.
+     - destruct (HenoughM _ Hmem) as [_ ?]. unfold page_size in *. lia.
     }
   }
 Qed.
@@ -2274,7 +2331,7 @@ Proof.
                        Hm Hlen Hargs Hgmp H Hvs HmemR HfVal.
   { (* no args left *)
     inv H. inv Hvs.
-    have Hinv_linmem := inv_linear_memory Hinv.
+    have Hinv_linmem := inv_mem Hinv.
     destruct Hinv_linmem as [Hmem1 [m' [Hmem2 [size [Hmem3 [Hmem4 Hmem5]]]]]].
     assert (m = m') by congruence. subst m' size.
     apply mem_length_upper_bound in Hmem5; cbn in Hmem5.
@@ -2324,8 +2381,8 @@ Proof.
     destruct Hinstr as [wal [HinstrRed HinstrVal]].
     {
       (* invariants *)
-      have Hinv_linmem := inv_linear_memory Hinv.
-      have Hinv_gmpM := inv_glob_mem_ptr_in_linear_memory Hinv.
+      have Hinv_linmem := inv_mem Hinv.
+      have Hinv_gmpM := inv_gmp_bound Hinv.
       destruct Hinv_linmem as [Hmem1 [m' [Hmem2 [size [Hmem3 [Hmem4 Hmem5]]]]]]. subst size.
       assert (m = m') by congruence. subst m'. clear Hmem2.
       have HlenBound := mem_length_upper_bound _ Hmem5. cbn in HlenBound.
@@ -2537,9 +2594,9 @@ Proof.
     destruct (length ys =? 0) eqn:Hl; inv Hsize; lia. }
   subst constr_size.
 
-  have I := Hinv.
-  destruct I as [_ _ _ INVgmp_w _ INVmut INVlinmem INVgmp_M _ _ INV_instglobs
-                 _ _ INV_gmp_mult_two _ _].
+  have INVlinmem := inv_mem Hinv.
+  have INVgmp_M := inv_gmp_bound Hinv.
+  have INV_gmp_mult_two := inv_gmp_even Hinv.
   destruct INVlinmem as [Hmem1 [m0 [Hmem2 [size [Hmem3 [Hmem4 Hmem5]]]]]].
   assert (m0 = m) by congruence. subst m0 size.
   have HmemBound := mem_length_upper_bound _ Hmem5. cbn in HmemBound.
@@ -2656,7 +2713,7 @@ Proof.
                     [HvalPres_args [m_args [Hmem_args [Hmemlen_args Hloadsame_args]]]]]]]]]]].
 
   (* 3. glob_mem_ptr is advanced past the whole block *)
-  have INVgmp_w_args := inv_glob_mem_ptr_writable Hinv_args.
+  have INVgmp_w_args := inv_gmp_w Hinv_args.
   destruct (INVgmp_w_args (VAL_int32 (N_to_i32 gmp_new))) as [s_final Hupd].
   clear INVgmp_w_args.
 
@@ -3588,7 +3645,8 @@ Proof with eauto.
       rewrite !map_cat.
 
       (* prepare calling memory_grow_reduce *)
-      have I := Hinv. destruct I as [_ _ _ Hgmp_w _ Hmut _ _ _ HfnsBound _ _ _ _ HfuncGrow _].
+      have Hgmp_w := inv_gmp_w Hinv.
+      have Hmut := inv_mut Hinv.
       assert (HpageSize: (constr_size < page_size)%N). {
         unfold get_ctor_size in H6. rewrite H5 in H6.
         inv H6.
@@ -3605,7 +3663,7 @@ Proof with eauto.
 
       { (* grow mem success *)
         (* invariants after reducing grow *)
-        have Hlinmem := inv_linear_memory Hinv'.
+        have Hlinmem := inv_mem Hinv'.
         destruct Hlinmem as [Hmem1 [m [Hmem2 [size [Hmem3 [Hmem4 Hmem5]]]]]].
         have HenoughM := Henoughmem _ Hmem2. destruct HenoughM as [Hgmp' HenoughM]. clear Henoughmem.
 
@@ -3650,7 +3708,7 @@ Proof with eauto.
                             [[wal [Hwal Hvalue]] Hgmp_v]]]]]]].
         (* the base address bound in the local is the constructor's value *)
         rewrite -Hwal in Hred_v.
-        have HoutM0 := inv_glob_out_of_mem_is_zero Hinv'.
+        have HoutM0 := inv_oom_zero Hinv'.
 
         have Hl := HlocInBound _ _ Hx'. apply nth_error_Some in Hl.
         apply notNone_Some in Hl. destruct Hl as [? Hlx].
@@ -3678,7 +3736,7 @@ Proof with eauto.
       assert (HmemAvail': min_available_memory s_v (f_inst f_before_IH) mem'). {
         intros ?? Hmem Hglob Hbound. subst f_before_IH.
         rewrite Hgmp_v in Hglob.
-        have Hlinmem := inv_linear_memory Hinv.
+        have Hlinmem := inv_mem Hinv.
         destruct Hlinmem as [Hmem1' [m' [Hmem2' [size' [<- [Hmem4' Hmem5']]]]]].
         have H'' := HmemAvail _ _ Hmem2' Hgmp HgmpBound.
         apply HmemLen in Hmem.
@@ -4006,7 +4064,7 @@ Proof with eauto.
       (* boxed *)
       inv Hlocal. destruct H.
 
-      have HfnsUpperBound := inv_num_functions_bounds Hinv.
+      have HfnsUpperBound := inv_funcs_bound Hinv.
       have Hextr := extract_constr_arg n vs v _ _ _ _ HfnsUpperBound H0 H10 H16.
       destruct Hextr as [bs [wal [Hload [Heq Hbsval]]]].
 
@@ -4129,7 +4187,7 @@ Proof with eauto.
 
      exists sr', f', k', lh'. cbn. split.
      { (* take steps *)
-       have Hlinmem := inv_linear_memory Hinv'.
+       have Hlinmem := inv_mem Hinv'.
        have Hly := HlocInBound _ _ Hy'.
        have Hlx := HlocInBound _ _ Hx'.
        assert (x0 = y'). { eapply repr_var_det; eassumption. } subst x0.
@@ -4282,7 +4340,7 @@ Proof with eauto.
           {
             destruct Hlocals as [i [Htrans_y Hlocs]].
             assert (i = y'). { eapply repr_var_det; eassumption. } subst i.
-            have Hmem := inv_linear_memory Hinv.
+            have Hmem := inv_mem Hinv.
             have Hif_red := boxed_nested_if_chain_reduces cl fAny y t vl e addr y' lenv mem brs1 brs2 e1' state sr fr ord Hmem Hval' Hlocs HcenvRestr HeRestr H2 H9 H1 H6 H7.
             destruct Hif_red as [e' [e'' [Hsel [Hred Hrep]]]].
             have Hred' := Hred k lh.
@@ -4311,7 +4369,7 @@ Proof with eauto.
           rewrite -He1' in Hred'. apply Hred'.
         }
       }
-      have Hlinmem := inv_linear_memory Hinv.
+      have Hlinmem := inv_mem Hinv.
 
       assert (Hrel: @rel_env_LambdaANF_Wasm lenv e rho sr fr fds).
       { unfold rel_env_LambdaANF_Wasm.
@@ -4456,7 +4514,7 @@ Proof with eauto.
 
     assert (HmemAvail_before_IH: min_available_memory sr (f_inst f_before_IH) 0). {
        intros ????.
-       have HgmpInM := inv_glob_mem_ptr_in_linear_memory Hinv_before_IH.
+       have HgmpInM := inv_gmp_bound Hinv_before_IH.
        eapply HgmpInM in H3;eauto.
         lia. }
 
@@ -4613,11 +4671,11 @@ Proof with eauto.
     apply app_trans_const. apply map_const_const_list.
     dostep'. apply r_return_call_indirect_success with (v:=VAL_num (N_to_value fidx)). eapply r_call_indirect_success; eauto.
     { (* table identity map *)
-      have Htableid := inv_table_id Hinv.
+      have Htableid := inv_table Hinv.
       cbn. rewrite Wasm_int.Int32.Z_mod_modulus_id.
       - rewrite N2Z.id. eapply Htableid. eassumption.
       - unfold lookup_N in H13. apply Some_notNone in H13. apply nth_error_Some in H13.
-        destruct (inv_num_functions_bounds Hinv) as [HfnsBound _].
+        destruct (inv_funcs_bound Hinv) as [HfnsBound _].
         unfold max_num_functions, num_custom_funs in HfnsBound. simpl_modulus. cbn. lia. }
     { (* type *)
       have Htype := inv_types Hinv.
@@ -4751,7 +4809,7 @@ Proof with eauto.
 
     assert (HmemAvail_before_IH : min_available_memory sr (f_inst f_before_IH) 0). {
       intros ?? Hm Hglob Hbound.
-      have HgmpInM := inv_glob_mem_ptr_in_linear_memory Hinv_before_IH.
+      have HgmpInM := inv_gmp_bound Hinv_before_IH.
       have H' := HgmpInM _ _ Hm Hglob Hbound. lia. }
 
     assert (HrelE_before_IH: @rel_env_LambdaANF_Wasm lenv_before_IH e_body rho'' sr f_before_IH fds). {
@@ -4953,13 +5011,13 @@ Proof with eauto.
           eapply update_local_preserves_INV. 3: subst w; reflexivity.
           eapply change_locals_preserves_INV with (l := f_locs fr).
           apply H_INV. rewrite Hfinst in HresM. apply HresM.
-          exact (inv_locals_all_i32 Hinv).
+          exact (inv_locals Hinv).
           rewrite -Hfinst. now destruct fr.
           eapply HlocInBound. eassumption. }
 
         assert (HmemAvail_before_cont_IH : min_available_memory sr_after_call (f_inst f_before_cont) 0). {
           intros ?? Hm Hglob Hbound.
-          have HgmpInM := inv_glob_mem_ptr_in_linear_memory Hinv_before_cont_IH.
+          have HgmpInM := inv_gmp_bound Hinv_before_cont_IH.
           have H' := HgmpInM _ _ Hm Hglob Hbound. lia. }
 
         assert (Hfds_before_cont_IH : fds_translated_correctly fds sr_after_call (f_inst f_before_cont)). {
@@ -5141,11 +5199,11 @@ Proof with eauto.
                  AI_basic (BI_call_indirect 0%N (N.of_nat (length ys)))]).
     dostep'. eapply r_call_indirect_success; eauto.
     { (* table identity map *)
-      have Htableid := inv_table_id Hinv.
+      have Htableid := inv_table Hinv.
       cbn. rewrite Wasm_int.Int32.Z_mod_modulus_id.
       - rewrite N2Z.id. eapply Htableid. eassumption.
       - unfold lookup_N in H15. apply Some_notNone in H15. apply nth_error_Some in H15.
-        destruct (inv_num_functions_bounds Hinv) as [HfnsBound _].
+        destruct (inv_funcs_bound Hinv) as [HfnsBound _].
         unfold max_num_functions, num_custom_funs in HfnsBound. simpl_modulus. cbn. lia. }
     { (* type *)
       have Htype := inv_types Hinv.
@@ -5209,7 +5267,8 @@ Proof with eauto.
          Hfds HlocInBound Hinv HmemAvail Hrepr_e HrelE.
     { inv Hrepr_e.
       (* prepare calling memory_grow_reduce *)
-      have I := Hinv. destruct I as [_ _ _ Hgmp_w _ Hmut _ _ _ HfnsBound _ _ _ _ HfuncGrow HfuncsId].
+      have Hgmp_w := inv_gmp_w Hinv.
+      have Hmut := inv_mut Hinv.
       assert (HpageSize : (32 < page_size)%N). { unfold page_size. lia. }
 
       destruct (i32_glob_implies_i32_val _ _ _ gmp_i32_glob Hgmp_w Hmut) as [g' Hgmp].
@@ -5220,7 +5279,7 @@ Proof with eauto.
                             | HRedRet].
       { (* Successfully grow memory if necessary *)
         (* invariants after reducing grow *)
-        have Hlinmem := inv_linear_memory Hinv'.
+        have Hlinmem := inv_mem Hinv'.
         destruct Hlinmem as [Hmem1 [m [Hmem2 [size [<- [Hmem4 Hmem5]]]]]].
         have HenoughM := Henoughmem _ Hmem2. destruct HenoughM as [Hgmp' HenoughM]. clear Henoughmem.
         assert ((Z.of_N gmp < Wasm_int.Int32.modulus)%Z). {
@@ -5250,7 +5309,7 @@ Proof with eauto.
         }
 
         assert (Hgmp_v_mult_two: exists n, (gmp = 2 * n)%N). {
-          have Hgmp_mult_two := inv_glob_mem_ptr_multiple_of_two Hinv'.
+          have Hgmp_mult_two := inv_gmp_even Hinv'.
           eapply Hgmp_mult_two; try eassumption; try lia.
         }
 
@@ -5274,7 +5333,7 @@ Proof with eauto.
                     f_inst := f_inst fr|}) as f_before_IH.
 
 
-        have Hgmp_w' := inv_glob_mem_ptr_writable Hinv_prim.
+        have Hgmp_w' := inv_gmp_w Hinv_prim.
 
         (* New store with gmp incremented by 8 *)
         destruct (Hgmp_w' (VAL_int32 (Wasm_int.Int32.iadd (N_to_i32 gmp) (N_to_i32 8)))) as [s_before_IH Hs_before_IH].
@@ -5558,8 +5617,8 @@ Proof with eauto.
   intros k fAny mem lh lenv HlenvInjective HenvsDisjoint state sr fr instructions
          Hfds HlocInBound Hinv HmemAvail Hrepr_e HrelE.
     { cbn. inv Hrepr_e.
-      have I := Hinv. destruct I as [_ _ _ Hgmp_w _ Hmut Horglinmem _ _ HfnsBound _ _ _ _ HfuncGrow _].
-      destruct Horglinmem as [Horgmem1 [orgm [Horgmem2 [orgsize [<- [Horgmem4 Horgmem5]]]]]].
+      have Hgmp_w := inv_gmp_w Hinv.
+      have Hmut := inv_mut Hinv.
 
       destruct (i32_glob_implies_i32_val _ _ _ gmp_i32_glob Hgmp_w Hmut) as [g' Hgmp].
       destruct (i32_exists_N g') as [gmp [-> HgmpBound]].
@@ -5570,7 +5629,7 @@ Proof with eauto.
                             | HRedRet].
       { (* Successfully grow memory if necessary *)
         (* invariants after reducing grow *)
-        have Hlinmem := inv_linear_memory Hinv'.
+        have Hlinmem := inv_mem Hinv'.
         destruct Hlinmem as [Hmem1 [m [Hmem2 [size [<- [Hmem4 Hmem5]]]]]].
 
         assert (HenoughM : min_available_memory s' (f_inst fr) (52 + mem')). {
@@ -5743,7 +5802,13 @@ Proof with eauto.
      destruct (Hvar x) as [v6 [wal [Henv [Hloc Hrepr]]]]; auto.
     rewrite Henv in H. inv H.
 
-    have I := Hinv. destruct I as [INVres _ HMzero Hgmp_r _ Hmuti32 Hlinmem HgmpInMem _ Hfuncs Hinstglobs _ _ Hgmp_mult_two _ _].
+    have INVres := inv_result_w Hinv.
+    have HMzero := inv_oom_zero Hinv.
+    have Hgmp_r := inv_gmp_w Hinv.
+    have Hmuti32 := inv_mut Hinv.
+    have Hlinmem := inv_mem Hinv.
+    have HgmpInMem := inv_gmp_bound Hinv.
+    have Hinstglobs := inv_globals_nodup Hinv.
     destruct (i32_glob_implies_i32_val _ _ _ gmp_i32_glob Hgmp_r Hmuti32) as [gmp Hgmp].
 
     edestruct i32_exists_N as [x'' [Hx'' ?]]. erewrite Hx'' in Hgmp. subst.
