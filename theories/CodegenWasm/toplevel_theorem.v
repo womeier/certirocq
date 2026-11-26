@@ -128,7 +128,7 @@ Proof.
 
   assert (HmemAvail: min_available_memory sr (f_inst f_before_IH) 0). {
     intros ????.
-    destruct Hinv_before_IH as [_[_[_[_[_[_[_[HgmpInM _]]]]]]]].
+    have HgmpInM := @inv_glob_mem_ptr_in_linear_memory fenv _ _ Hinv_before_IH.
     eapply HgmpInM in H0; eauto.
     lia. }
 

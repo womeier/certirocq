@@ -1948,63 +1948,63 @@ Proof.
   split. apply Hred.
   split=>//.
   (* INV holds now *)
-  unfold INV.
-  split. (* glob_result writable *)
+  apply Build_INV.
+  - (* glob_result writable *)
     intro. intros. destruct (H val) as [s Hs].
     unfold global_var_w, supdate_glob, supdate_glob_s, sglob, sglob_ind in *.
     repeat rewrite Hglobals in Hs.
     destruct (lookup_N (inst_globals (f_inst fr)) glob_result)=>//. cbn. cbn in Hs.
     rewrite <- Hglobals in *.
     destruct (lookup_N (s_globals sr) g)=>//. eexists. reflexivity.
-  split. (* glob_out_of_mem writable *)
+  - (* glob_out_of_mem writable *)
     intro. intros. destruct (H0 val) as [s Hs].
     unfold global_var_w, supdate_glob, supdate_glob_s, sglob, sglob_ind in *.
     repeat rewrite Hglobals in Hs.
     destruct (lookup_N (inst_globals (f_inst fr)) glob_out_of_mem)=>//. cbn. cbn in Hs.
     rewrite <- Hglobals in *.
     destruct (lookup_N (s_globals sr) g)=>//. eexists. reflexivity.
-  split. (* glob_result is 0 *)
-  unfold INV_glob_out_of_mem_is_zero, sglob_val, sglob, sglob_ind in *.
+  - (* glob_out_of_mem is 0 *)
+    unfold INV_glob_out_of_mem_is_zero, sglob_val, sglob, sglob_ind in *.
     by repeat rewrite <- Hglobals in *.
-  split. (* glob_mem_ptr writable *)
+  - (* glob_mem_ptr writable *)
     intro. intros. destruct (H2 val) as [s Hs].
     unfold global_var_w, supdate_glob, supdate_glob_s, sglob, sglob_ind in *.
     repeat rewrite Hglobals in Hs.
     destruct (lookup_N (inst_globals (f_inst fr)) glob_mem_ptr)=>//. cbn. cbn in Hs.
     rewrite <- Hglobals in *.
     destruct (lookup_N (s_globals sr) g)=>//. eexists. reflexivity.
-  split. (* glob_tmp_i32 writable *)
+  - (* glob_tmp_i32 writable *)
     intro. intros. destruct (H3 val) as [s Hs].
     unfold global_var_w, supdate_glob, supdate_glob_s, sglob, sglob_ind in *.
     repeat rewrite Hglobals in Hs.
     destruct (lookup_N (inst_globals (f_inst fr)) glob_tmp_i32)=>//. cbn. cbn in Hs.
     rewrite <- Hglobals in *.
     destruct (lookup_N (s_globals sr) g)=>//. eexists. reflexivity.
-  split. (* globals all mut i32s *)
+  - (* globals all mut i32s *)
     unfold INV_globals_all_mut, globals_all_mut, globals_all_mut32, globals_all_mut64.
     rewrite -Hglobals. assumption.
-  split. (* linear memory *)
+  - (* linear memory *)
     unfold INV_linear_memory, smem. by rewrite -Hmems.
-  split. (* glob_mem_ptr in linear mem *)
+  - (* glob_mem_ptr in linear mem *)
     unfold INV_glob_mem_ptr_in_linear_memory. unfold smem, sglob_val, sglob, sglob_ind.
     rewrite - Hglobals. by rewrite -Hmems.
-  split. (* locals all i32s *)
+  - (* locals all i32s *)
     assumption.
-  split. (* num funcs bound *)
+  - (* num funcs bound *)
     unfold INV_num_functions_bounds. by rewrite -Hfuncs.
-  split. (* globals nodup *)
+  - (* globals nodup *)
     assumption.
-  split. (* table id mapping *)
+  - (* table id mapping *)
     unfold INV_table_id. intros ?? Htrans. rewrite Hfinst.
     apply Htab. inv Htrans. apply Hfenv in H14. lia.
-  split. (* types *)
+  - (* types *)
     assumption.
-  split. (* glob_mem_ptr multiple of 2 *)
+  - (* glob_mem_ptr multiple of 2 *)
     unfold INV_glob_mem_ptr_multiple_of_two, sglob_val, sglob, sglob_ind, smem.
     rewrite -Hglobals. rewrite -Hmems. assumption.
-  (* inst funcs id mapping *)
-  split.
+  - (* inst funcs id mapping *)
     unfold INV_inst_funcs_id. rewrite -Hfuncs. assumption.
+  - (* i64 global temporaries writable *)
     unfold INV_i64_glob_tmps_writable.
     intros. intro.
     destruct (H13 gidx H14 val) as [s Hs].
