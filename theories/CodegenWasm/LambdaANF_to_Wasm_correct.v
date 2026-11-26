@@ -3668,10 +3668,7 @@ Proof with eauto.
         apply Nat.eqb_neq in Heq. injection H6 as <-.
         remember (4 + gmp + 4 * N.of_nat (length ys))%N as n.
         inv Hglob.
-        match goal with
-        | H : Int32.Z_mod_modulus _ = Int32.Z_mod_modulus _ |- _ =>
-            repeat rewrite Int32.Z_mod_modulus_id in H; try lia
-        end.
+        simpl_eq.
 
         apply mem_length_upper_bound in Hmem5. cbn in Hmem5.
         (* keep the sum opaque: cbn would turn it into a match on gmp, which lia chokes on *)
